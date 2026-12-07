@@ -48,6 +48,7 @@ input.text[type=number] { max-width: 120px; }
 .wd-sub { font-size: 11px; font-weight: 400; color: var(--faint); }
 .wd-slots { margin-top: 16px; display: grid; gap: 10px; }
 .wd-slot { display: flex; gap: 12px; align-items: baseline; }
+.wd-slot.off { opacity: .4; }
 .wd-slot-l { flex: none; width: 120px; font-weight: 600; color: var(--dim); display: flex; align-items: center; gap: 6px; }
 .wd-opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .wd-opt { background: var(--card); border: 1px solid var(--line); color: var(--dim); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }

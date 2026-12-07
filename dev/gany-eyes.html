@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Gany — skin « Yeux »</title>
+<style>
+  :root { --gold: #F8DC6C; }
+  body { background: #1a1a1f; color: #ddd; font: 13px "Segoe UI", sans-serif; margin: 0; padding: 0 24px 40px; }
+  h3 { margin: 18px 0 4px; }
+  h4 { margin: 26px 0 10px; color: #bbb; font-weight: 600; }
+  p.hint { color: #888; margin: 0 0 14px; }
+  /* Fausse barre du haut de l'écran, l'encoche au centre (tailles réelles de style.css) */
+  .screen { position: relative; height: 150px; background: linear-gradient(#2b3a55, #1f2a3d); border-radius: 10px; overflow: hidden; }
+  .island { position: absolute; left: 50%; top: 0; transform: translateX(-50%); background: #000; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+  .island canvas { position: absolute; }
+  .notch { width: 168px; height: 30px; border-radius: 0 0 14px 14px; }
+  .notch canvas { left: 8px; top: 1px; width: 28px; height: 28px; }
+  .row { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+  .peek { position: relative; width: 380px; height: 66px; background: #000; border-radius: 0 0 22px 22px; }
+  .peek canvas { position: absolute; left: 12px; top: 6px; width: 54px; height: 54px; }
+  .peek .t { position: absolute; left: 76px; top: 13px; right: 14px; }
+  .peek .t b { display: block; color: #fff; font-size: 13px; }
+  .peek .t span { color: #9a98a8; font-size: 12px; }
+  .open { position: relative; width: 380px; height: 150px; background: #000; border-radius: 0 0 26px 26px; }
+  .open canvas { position: absolute; left: 14px; top: 6px; width: 70px; height: 70px; }
+  .open .t { position: absolute; left: 96px; top: 16px; right: 14px; color: #fff; }
+  .open .t small { display: block; color: #9a98a8; margin-top: 3px; }
+  .open .tabs { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; gap: 6px; }
+  .open .tabs i { flex: 1; height: 26px; border-radius: 8px; background: #17161c; }
+  .open .tabs i:first-child { background: #26242e; }
+  .big { width: 300px; height: 300px; background: #000; border-radius: 28px; }
+  .big canvas { width: 300px; height: 300px; display: block; }
+  .sizes { display: flex; gap: 16px; align-items: flex-end; background: #000; padding: 12px 16px; border-radius: 14px; }
+  .sizes div { text-align: center; color: #777; font-size: 11px; }
+  .sizes canvas { display: block; margin: 0 auto 4px; }
+  .controls { display: flex; flex-direction: column; gap: 10px; max-width: 760px; }
+  .controls .group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .controls .group > span { color: #888; width: 92px; }
+  button { background: #26242e; color: #ddd; border: 1px solid #3a3744; border-radius: 7px; padding: 4px 9px; font: inherit; cursor: pointer; }
+  button:hover { border-color: #666; }
+  button.on { background: #4a3d10; border-color: var(--gold); color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, 132px); gap: 12px; }
+  .cell { background: #000; border-radius: 14px; padding: 6px 6px 8px; text-align: center; cursor: pointer; }
+  .cell canvas { width: 120px; height: 120px; display: block; margin: 0 auto; }
+  .cell div { color: #ccc; }
+  .cell small { display: block; color: #777; }
+</style>
+</head>
+<body>
+<h3>Gany — skin « Yeux » (dev : src/renderer/gany-eyes.js, forme <code>eyes</code> de la garde-robe)</h3>
+<p class="hint">Deux yeux blancs sur le noir de l'encoche, posés sur une sphère. Il cligne et suit la souris partout dans la page. Un clic sur un Gany le fait sursauter ; une case de la planche applique son humeur à tous.</p>
+
+<div class="screen">
+  <div class="island notch"><canvas id="c-notch"></canvas></div>
+</div>
+
+<h4>L'îlot : encoche, aperçu (alerte), ouvert</h4>
+<div class="row">
+  <div class="peek"><canvas id="c-peek"></canvas><div class="t"><b id="peek-title">Claude · ATLAS</b><span id="peek-text">Gany est au repos</span></div></div>
+  <div class="open"><canvas id="c-open"></canvas><div class="t">Bonjour Camille<small id="open-text">L'Olympe est calme.</small></div><div class="tabs"><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
+
+<h4>Grand format et réglages</h4>
+<div class="row">
+  <div class="big"><canvas id="c-big"></canvas></div>
+  <div class="controls">
+    <div class="group"><span>Scénario</span><button id="demo">▶ Démo (enchaîne les humeurs)</button></div>
+    <div class="group" id="moods"><span>Humeur</span></div>
+    <div class="group"><span>Au repos</span>
+      <button data-idle="yawn">bâillement</button><button data-idle="doze">somnole</button><button data-idle="crown">regarde en l'air</button><button data-idle="cup">coupe</button><button data-idle="fly">une mouche</button>
+    </div>
+    <div class="group" id="imp"><span>Impatience</span><button data-imp="0" class="on">0</button><button data-imp="1">1</button><button data-imp="2">2</button><button data-imp="3">3</button><small style="color:#777">(sur approval / question)</small></div>
+    <div class="group" id="energy"><span>Énergie</span><button data-energy="normal" class="on">normale</button><button data-energy="tired">fatigué</button><button data-energy="cheerful">en forme</button></div>
+    <div class="group" id="outfit"><span>Fête</span><button data-outfit="" class="on">aucune</button><button data-outfit="noel">Noël</button><button data-outfit="nouvelan">Nouvel an</button><button data-outfit="halloween">Halloween</button><button data-outfit="paques">Pâques</button><button data-outfit="epiphanie">Épiphanie</button></div>
+    <div class="group"><span>Gestes</span><button id="poke">caresse / sursaut</button><button id="glance">coup d'œil à gauche</button></div>
+  </div>
+</div>
+
+<h4>Petites tailles (fond noir) : concentration 18 px, encoche 28, aperçu 54, ouvert 70</h4>
+<div class="sizes" id="sizes"></div>
+
+<h4>Toutes les humeurs</h4>
+<div class="grid" id="grid"></div>
+
+<script type="module">
+  import { Gany, MOOD_NAMES } from '../src/renderer/gany.js';
+  import '../src/renderer/wardrobe.js';
+  const EYES = globalThis.AmbrosiaWardrobe.skinById('eyes').slots;
+
+  const all = (window.__ganys = []);
+  const make = (canvas, mood = 'idle', fixed = false) => {
+    const g = new Gany(canvas);
+    g.setLook(EYES);
+    g.setMood(mood);
+    g.fixed = fixed;
+    g.start();
+    canvas.addEventListener('click', (e) => { if (!canvas.closest('.cell')) { g.poke(); e.stopPropagation(); } });
+    all.push(g);
+    return g;
+  };
+
+  const notch = make(document.getElementById('c-notch'));
+  const peek = make(document.getElementById('c-peek'));
+  const open = make(document.getElementById('c-open'));
+  const big = make(document.getElementById('c-big'));
+  const followers = [notch, peek, open, big];
+
+  const sizes = document.getElementById('sizes');
+  for (const px of [18, 28, 54, 70]) {
+    const d = document.createElement('div');
+    const c = document.createElement('canvas');
+    c.style.width = c.style.height = `${px}px`;
+    d.append(c, `${px} px`);
+    sizes.append(d);
+    followers.push(make(c));
+  }
+
+  // Ce que dirait l'îlot pour chaque humeur (texte de l'aperçu)
+  const SAY = {
+    idle: ['Claude · ATLAS', 'Gany est au repos'],
+    working: ['Claude · ATLAS', 'Au travail · 3 fichiers modifiés'],
+    thinking: ['Claude · ATLAS', 'Réfléchit…'],
+    approval: ['Claude · ATLAS', 'Autoriser « npm test » ?'],
+    question: ['Claude · HelpDesk', 'Quelle base utiliser ?'],
+    waiting: ['Claude · ATLAS', 'Attend ta réponse'],
+    finished: ['Claude · ATLAS', 'Terminé · +42 −7'],
+    error: ['Claude · ATLAS', 'Les tests échouent'],
+    mail: ['Courrier', 'Camille Dupont · Devis Olympe Industries'],
+    sleeping: ['Ambrosia', 'Session verrouillée'],
+    annoyed: ['Gany', 'Hé ! Doucement'],
+    dizzy: ['Gany', 'Ça tourne…'],
+    love: ['Gany', 'Merci ♥'],
+    ratelimit: ['Forfait', '5 h : 96 % utilisés'],
+    'meeting-soon': ['Agenda', 'Point ATLAS dans 5 min'],
+    'meeting-now': ['Agenda', 'Point ATLAS commence'],
+    'meeting-late': ['Agenda', 'Point ATLAS a commencé sans toi'],
+    'meeting-call': ['En appel', '◐ 2 alertes gardées'],
+    listen: ['Gany', 'Je t\'écoute…'],
+    speak: ['Gany', 'Tu as deux mails importants…'],
+    read: ['Lire', 'Lecture de l\'image…'],
+    greet: ['Gany', 'Bonjour Camille !'],
+    cheer: ['Gany', 'L\'Olympe est en ordre'],
+  };
+
+  let current = 'idle';
+  const setAll = (mood) => {
+    current = mood;
+    for (const g of all) if (!g.fixed) g.setMood(mood);
+    const [t, x] = SAY[mood] || ['Gany', mood];
+    document.getElementById('peek-title').textContent = t;
+    document.getElementById('peek-text').textContent = x;
+    document.getElementById('open-text').textContent = x;
+    for (const b of document.querySelectorAll('#moods button')) b.classList.toggle('on', b.dataset.mood === mood);
+  };
+
+  const moods = document.getElementById('moods');
+  for (const m of MOOD_NAMES) {
+    const b = Object.assign(document.createElement('button'), { textContent: m });
+    b.dataset.mood = m;
+    b.onclick = () => { stopDemo(); setAll(m); };
+    moods.append(b);
+  }
+
+  // Planche : chaque humeur, figée
+  const grid = document.getElementById('grid');
+  for (const m of MOOD_NAMES) {
+    const el = document.createElement('div');
+    el.className = 'cell';
+    const c = document.createElement('canvas');
+    el.append(c, Object.assign(document.createElement('div'), { textContent: m }));
+    if (SAY[m]) el.append(Object.assign(document.createElement('small'), { textContent: SAY[m][1] }));
+    grid.append(el);
+    make(c, m, true);
+    el.onclick = () => { stopDemo(); setAll(m); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  }
+
+  // Regard : tous suivent la souris (comme island.js : position relative au centre du canvas)
+  let mouse = null;
+  addEventListener('mousemove', (e) => { mouse = { x: e.clientX, y: e.clientY }; });
+  const follow = () => {
+    if (mouse) for (const g of all) {
+      const r = g.canvas.getBoundingClientRect();
+      g.look(mouse.x - (r.left + r.width / 2), mouse.y - (r.top + r.height / 2));
+    }
+    requestAnimationFrame(follow);
+  };
+  follow();
+
+  // Voix simulée pour « speak » : des syllabes, des pauses entre les mots
+  let syl = 0;
+  setInterval(() => {
+    const talking = current === 'speak';
+    syl = (syl + 1) % 14;
+    const level = !talking || syl > 10 ? 0 : 0.25 + Math.random() * 0.75;
+    for (const g of all) g.setVoice(g.mood === 'speak' ? level : 0);
+  }, 110);
+
+  // Contrôles
+  for (const b of document.querySelectorAll('[data-idle]')) b.onclick = () => {
+    stopDemo(); setAll('idle');
+    for (const g of followers) g.playIdle(b.dataset.idle, b.dataset.idle === 'doze' ? 4500 : 3500);
+  };
+  const radio = (id, attr, fn) => {
+    for (const b of document.querySelectorAll(`#${id} button`)) b.onclick = () => {
+      for (const o of document.querySelectorAll(`#${id} button`)) o.classList.toggle('on', o === b);
+      for (const g of all) fn(g, b.dataset[attr]);
+    };
+  };
+  radio('imp', 'imp', (g, v) => g.setImpatience(Number(v)));
+  radio('energy', 'energy', (g, v) => g.setEnergy(v));
+  radio('outfit', 'outfit', (g, v) => g.setOutfit(v || null));
+  document.getElementById('poke').onclick = () => { for (const g of all) g.poke(); };
+  document.getElementById('glance').onclick = () => { for (const g of followers) g.glance(-300, 40, 1800); };
+
+  // Démo : un petit scénario de journée
+  const SCRIPT = ['greet', 'idle', 'working', 'thinking', 'approval', 'finished', 'mail', 'question', 'speak', 'listen', 'meeting-soon', 'meeting-late', 'error', 'annoyed', 'dizzy', 'love', 'shy', 'ratelimit', 'yawn', 'sleeping', 'cheer'];
+  let demo = null;
+  const demoBtn = document.getElementById('demo');
+  function stopDemo() { clearInterval(demo); demo = null; demoBtn.classList.remove('on'); demoBtn.textContent = '▶ Démo (enchaîne les humeurs)'; }
+  demoBtn.onclick = () => {
+    if (demo) return stopDemo();
+    let i = 0;
+    setAll(SCRIPT[0]);
+    demo = setInterval(() => setAll(SCRIPT[(i = (i + 1) % SCRIPT.length)]), 2600);
+    demoBtn.classList.add('on');
+    demoBtn.textContent = '■ Arrêter la démo';
+  };
+
+  const q = new URLSearchParams(location.search);
+  setAll(q.get('mood') || 'idle');
+  if (q.get('demo')) demoBtn.click();
+</script>
+</body>
+</html>

@@ -43,7 +43,9 @@
     {
       id: 'shape',
       label: 'Forme',
-      options: [['soft', 'Galet'], ['round', 'Bulle'], ['pear', 'Poire'], ['cube', 'Cube']],
+      // 'eyes': no body at all, two white eyes on a black sphere (src/renderer/gany-eyes.js);
+      // with it, head, glasses, wings, palette, face and extra have nothing to dress.
+      options: [['soft', 'Galet'], ['round', 'Bulle'], ['pear', 'Poire'], ['cube', 'Cube'], ['eyes', 'Yeux seuls']],
     },
     {
       id: 'face',
@@ -97,7 +99,17 @@
       sound: 'lyre',
       slots: { head: 'flowers', glasses: 'heart', wings: 'butterfly', palette: 'mint', shape: 'pear', face: 'freckles', extra: 'none', companion: 'none' },
     },
+    {
+      id: 'eyes',
+      label: 'Yeux',
+      sound: 'lyre',
+      slots: { head: 'none', glasses: 'none', wings: 'none', palette: 'marble', shape: 'eyes', face: 'none', extra: 'none', companion: 'none' },
+    },
   ];
+
+  // The slots a shape leaves nothing to dress (Apparence greys them out).
+  const UNUSED = { eyes: ['head', 'glasses', 'wings', 'palette', 'face', 'extra'] };
+  const unusedSlots = (slots) => UNUSED[slots?.shape] || [];
 
   const SOUND_THEMES = [['auto', 'Selon le skin (Halloween en octobre)'], ['lyre', 'La lyre de l’Olympe'], ['halloween', 'Halloween (harpe hantée)']];
 
@@ -174,7 +186,7 @@
     return { slots: SLOTS, skins: SKINS, soundThemes: SOUND_THEMES, seasons: SEASONS };
   }
 
-  const api = { SLOTS, SKINS, CLASSIC, SEASONS, SOUND_THEMES, season, seasonalSkin, normalize, resolve, chooseSkin, chooseSlot, reset, catalog, skinById };
+  const api = { SLOTS, SKINS, CLASSIC, SEASONS, SOUND_THEMES, season, seasonalSkin, normalize, resolve, chooseSkin, chooseSlot, reset, catalog, skinById, unusedSlots };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AmbrosiaWardrobe = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

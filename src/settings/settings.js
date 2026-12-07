@@ -345,9 +345,11 @@ function wardrobePanel(section, f, flag) {
       );
     };
 
+    const unused = Wardrobe.unusedSlots(r.slots);
     const slotRow = (slot) => {
       const mine = r.overridden.includes(slot.id);
-      return h('div.wd-slot',
+      const off = unused.includes(slot.id);
+      return h('div.wd-slot' + (off ? '.off' : ''), { title: off ? 'Sans effet avec les yeux seuls' : null },
         h('div.wd-slot-l', slot.label, mine ? h('button.wd-undo', { title: `Revenir à celui du skin ${base.label}`, onclick: () => set(Wardrobe.chooseSlot(look, slot.id, null, { date: now })) }, '↺') : null),
         h('div.wd-opts', slot.options.map(([v, label]) =>
           h('button.wd-opt' + (r.slots[slot.id] === v ? '.sel' : '') + (mine && r.slots[slot.id] === v ? '.mine' : ''), { onclick: () => set(Wardrobe.chooseSlot(look, slot.id, v, { date: now })) }, label),
