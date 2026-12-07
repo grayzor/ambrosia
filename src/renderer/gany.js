@@ -9,7 +9,10 @@
 // Moods: idle, working, thinking, approval, question, finished, error, mail,
 // sleeping, annoyed, dizzy, love, ratelimit, greet, waiting, meeting-soon/now/late/call.
 
+import './gany-eyes.js'; // plain script: globalThis.AmbrosiaEyes (the « Yeux » skin)
+
 const TAU = Math.PI * 2;
+const Eyes = globalThis.AmbrosiaEyes;
 
 const MOODS = {
   idle: { wingSpeed: 2.2, wingAmp: 0.1, bob: 0.012, eye: 'open', mouth: 'smile', eyeScale: 1 },
@@ -89,6 +92,8 @@ const SHAPES = {
   round: { n: 2.0, top: 1.0, bottom: 1.02, ry: 1.0 },
   pear: { n: 2.3, top: 0.88, bottom: 1.16, ry: 0.98 },
   cube: { n: 4.4, top: 1.0, bottom: 1.0, ry: 0.92 },
+  // « Yeux seuls » : no body at all, two white eyes on a black sphere (gany-eyes.js).
+  eyes: { n: 2.0, top: 1.0, bottom: 1.0, ry: 1.0 },
 };
 
 // Occasions (logic.occasion) that put a hat on: over the laurel as before,
@@ -121,6 +126,7 @@ export class Gany {
     this.voice = 0; // 0..1, loudness of his voice (mood 'speak')
     this.voiceNow = 0;
     this.wardrobe = { ...CLASSIC_LOOK };
+    this.eyeKit = null; // the eyes' own state when the shape is 'eyes' (gany-eyes.js)
   }
 
   /**
@@ -294,38 +300,54 @@ export class Gany {
     // Companions stay out of the tiny sizes (tray, notch): too busy there.
     const companions = S >= 48 && L.companion !== 'none' ? L.companion : null;
     if (companions) this.drawCompanions(ctx, cx, cy, R, s, companions, 'back');
-    if (p.halo) this.drawHalo(ctx, cx, cy - R * 1.12, R, s);
-    if (tap > 0.6) this.drawDust(ctx, cx, cy + R * 0.98, R, tap);
+    // « Yeux seuls »: the black sphere would hide the halo and the dust, drawn after it then.
+    const eyesOnly = L.shape === 'eyes';
+    const behind = () => {
+      if (p.halo) this.drawHalo(ctx, cx, cy - R * 1.12, R, s);
+      if (tap > 0.6) this.drawDust(ctx, cx, cy + R * 0.98, R, tap);
+    };
+    if (!eyesOnly) behind();
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(tilt);
     ctx.scale((1 + sq * 0.12) * (1 - reach * 0.06), (1 - sq * 0.12) * breathe * (1 + reach * 0.1));
 
-    if (L.extra === 'cape') this.drawCape(ctx, R, s);
-    this.drawWings(ctx, R, s, p, pal);
-    this.drawBody(ctx, R, pal);
-    if (this.outfit === 'avril') this.drawFish(ctx, R, s);
-    ctx.save();
-    if (p.crownWiggle) ctx.rotate(Math.sin(s * 7) * 0.08);
-    // A holiday's hat sits on the laurel, or replaces any other headwear; on
-    // Halloween, horns or a witch's hat already do the job.
+    // « Yeux seuls » (shape 'eyes'): a black sphere and two eyes, nothing else of
+    // the body (wings, cape, head, glasses, face, neckwear); a holiday's hat still floats on top.
     const occ = this.outfit;
-    const spooky = occ === 'halloween' && ['horns', 'witch'].includes(L.head);
-    if (!(occ && HAT_OCCASIONS.includes(occ) && L.head !== 'laurel' && !spooky)) this.drawHead(ctx, R, s, L.head);
-    if (occ === 'weekend') {
-      if (L.head === 'laurel') this.drawFlowers(ctx, R);
-    } else if (occ && !spooky) this.drawOccasion(ctx, R, s, occ);
-    ctx.restore();
-    this.drawFace(ctx, R, s, p, blinkK);
-    if (L.extra === 'bowtie' || L.extra === 'scarf') this.drawNeckwear(ctx, R, s, L.extra);
-    if (p.envelope) this.drawEnvelope(ctx, R, s);
-    if (p.hourglass) this.drawHourglass(ctx, R, s, p.hourglass);
-    if (p.cup) this.drawCup(ctx, R, s, p.cup);
-    if (p.bowl) this.drawBowl(ctx, R, s);
-    if (p.lens) this.drawLens(ctx, R, s);
+    if (eyesOnly) {
+      Eyes.drawHead(ctx, R);
+      if (occ && HAT_OCCASIONS.includes(occ)) this.drawOccasion(ctx, R, s, occ);
+      Eyes.draw(this, ctx, R, s, p, S);
+    } else {
+      if (L.extra === 'cape') this.drawCape(ctx, R, s);
+      this.drawWings(ctx, R, s, p, pal);
+      this.drawBody(ctx, R, pal);
+      if (this.outfit === 'avril') this.drawFish(ctx, R, s);
+      ctx.save();
+      if (p.crownWiggle) ctx.rotate(Math.sin(s * 7) * 0.08);
+      // A holiday's hat sits on the laurel, or replaces any other headwear; on
+      // Halloween, horns or a witch's hat already do the job.
+      const spooky = occ === 'halloween' && ['horns', 'witch'].includes(L.head);
+      if (!(occ && HAT_OCCASIONS.includes(occ) && L.head !== 'laurel' && !spooky)) this.drawHead(ctx, R, s, L.head);
+      if (occ === 'weekend') {
+        if (L.head === 'laurel') this.drawFlowers(ctx, R);
+      } else if (occ && !spooky) this.drawOccasion(ctx, R, s, occ);
+      ctx.restore();
+      this.drawFace(ctx, R, s, p, blinkK);
+      if (L.extra === 'bowtie' || L.extra === 'scarf') this.drawNeckwear(ctx, R, s, L.extra);
+    }
+    // Held things; with no body to hold them in front of, they go under the eyes.
+    const held = (kind, fn) => (eyesOnly ? Eyes.hold(ctx, kind, R, fn) : fn());
+    if (p.envelope) held('envelope', () => this.drawEnvelope(ctx, R, s));
+    if (p.hourglass) held('hourglass', () => this.drawHourglass(ctx, R, s, p.hourglass));
+    if (p.cup) held('cup', () => this.drawCup(ctx, R, s, p.cup));
+    if (p.bowl) held('bowl', () => this.drawBowl(ctx, R, s));
+    if (p.lens) held('lens', () => this.drawLens(ctx, R, s));
     ctx.restore();
 
+    if (eyesOnly) behind();
     // Overlays in screen space
     if (p.mark) this.drawMark(ctx, cx + R * 0.95, cy - R * 1.35, R, s, p.mark);
     if (p.dots) this.drawDots(ctx, cx + R * 1.0, cy - R * 1.3, R, s);
@@ -350,9 +372,15 @@ export class Gany {
     const R = size * 0.27;
     const w = R * 0.7 * 1.3;
     const a = 0.25 + this.pourK * 1.05;
-    const ox = R * 1.18;
-    const oy = R * 0.3;
-    return { x: size / 2 + ox + Math.cos(a) * (w / 2), y: size * 0.56 + oy + Math.sin(a) * (w / 2) };
+    let x = R * 1.18 + Math.cos(a) * (w / 2);
+    let y = R * 0.3 + Math.sin(a) * (w / 2);
+    if (this.wardrobe.shape === 'eyes') {
+      // the cup is held lower and smaller (gany-eyes.js HELD)
+      const [hx, hy, k] = Eyes.HELD.cup;
+      x = hx * R + x * k;
+      y = hy * R + y * k;
+    }
+    return { x: size / 2 + x, y: size * 0.56 + y };
   }
 
   // ── Parts ─────────────────────────────────────────────────────────────────
